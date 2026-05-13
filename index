@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ryanair Crew App – Intro + Menu</title>
+  <meta name="theme-color" content="#0d1b3e" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root{
+      --brand:#073590;
+      --brand-2:#f6c400;
+      --bg:#0b1226;
+      --text:#e8eefc;
+      --muted:#9fb0d7;
+      --card:#182279;
+      --card-hover:#172141;
+      --radius:18px;
+      --shadow:0 10px 30px rgba(0,0,0,.3);
+      --transition:.35s ease-in-out;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;overflow-x:hidden}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Arial,sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,#061a5a 0%, #0d1b3e 100%);
+      position:relative;
+      min-height:100vh;
+    }
+
+    /* ===== Fondo animado global (permanece tras el splash) ===== */
+    .animated-bg{
+      position:fixed; inset:0; z-index:-1;
+      background:linear-gradient(135deg,#001a4d 0%, #073590 50%, #001233 100%);
+      overflow:hidden;
+    }
+    .svg-bg{position:absolute; inset:0; width:100%; height:100%; opacity:.3; pointer-events:none}
+    .lines-container{position:absolute; inset:0; overflow:hidden; pointer-events:none}
+    .line{
+      position:absolute; left:0; width:100%;
+      background:linear-gradient(90deg, transparent, rgba(241,201,51,.4), transparent);
+      animation:moveLine 4s linear infinite;
+    }
+    .line:nth-child(1){top:10%; height:2px; animation-delay:0s}
+    .line:nth-child(2){top:30%; height:1px; animation-delay:1s}
+    .line:nth-child(3){top:50%; height:3px; animation-delay:2s}
+    .line:nth-child(4){top:70%; height:2px; animation-delay:1.5s}
+    .line:nth-child(5){top:85%; height:1px; animation-delay:3s}
+    @keyframes moveLine{
+      0%{transform:translateX(-100%); opacity:0}
+      50%{opacity:1}
+      100%{transform:translateX(100%); opacity:0}
+    }
+    .particle{
+      position:absolute; width:4px; height:4px; border-radius:50%;
+      background:linear-gradient(45deg,#FFD700,#FFA500);
+      box-shadow:0 0 10px #FFD700;
+      animation:float 6s ease-in-out infinite; pointer-events:none;
+    }
+    @keyframes float{
+      0%,100%{transform:translateY(0) translateX(0); opacity:0}
+      50%{opacity:1}
+    }
+
+    /* ===== Splash ===== */
+    .splash{
+      position:fixed; inset:0; display:grid; place-items:center;
+      background:transparent; z-index:1000;
+      transition:opacity var(--transition), visibility var(--transition);
+    }
+    .splash.hide{opacity:0; visibility:hidden}
+    .logo-wrap{display:grid; gap:18px; place-items:center; text-align:center; position:relative; z-index:10}
+    .logo-main{
+      width:min(240px,60vw); height:auto;
+      filter:drop-shadow(0 8px 25px rgba(0,0,0,.35));
+      animation:floatLogo 2.4s ease-in-out infinite;
+    }
+    .logo-secondary{width:min(120px,30vw); height:auto; opacity:.9}
+    .loader{
+      width:56px; height:56px; border-radius:999px;
+      border:4px solid rgba(255,255,255,.15); border-top-color:var(--brand-2);
+      animation:spin 1s linear infinite;
+    }
+    .tagline{color:var(--muted); font-size:.95rem; letter-spacing:.4px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes floatLogo{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}
+
+    /* ===== App shell ===== */
+    #app{display:none; min-height:100vh; position:relative; z-index:10}
+    #app.show{display:block}
+
+    header{
+      position:sticky; top:0; z-index:20;
+      background:rgba(5,12,30,.6); backdrop-filter:blur(10px);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .bar{display:flex; align-items:center; gap:14px; padding:14px 18px; max-width:1100px; margin:auto}
+    .header-logo{height:50px; width:auto; object-fit:contain}
+    .header-text{display:flex; flex-direction:column; gap:2px}
+    .header-title{font-weight:700; font-size:1.1rem; letter-spacing:.3px; color:var(--text)}
+    .header-subtitle{font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.2px}
+    .spacer{flex:1}
+    .search{display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.06); padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.09)}
+    .search input{background:transparent; border:0; outline:none; color:var(--text); min-width:160px}
+
+    /* ===== Filter bar (icon buttons) ===== */
+    .filters{
+      position:sticky; top:64px; z-index:19; /* sits below header */
+      backdrop-filter:blur(10px);
+      background:rgba(5,12,30,.35);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .filters .wrap{
+      max-width:1100px; margin:auto; padding:10px 18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .filter-btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:999px; cursor:pointer;
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text); background:rgba(255,255,255,.06);
+      font-weight:600; font-size:.9rem; letter-spacing:.2px;
+      transition:transform var(--transition), background var(--transition), border-color var(--transition), color var(--transition);
+    }
+    .filter-btn i{color:var(--brand-2)}
+    .filter-btn:hover{transform:translateY(-2px); background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.2)}
+    .filter-btn.active{background:linear-gradient(135deg, rgba(246,196,0,.25), rgba(246,196,0,.15)); border-color:rgba(246,196,0,.55); color:#fff}
+
+    main{max-width:1100px; margin:24px auto 60px; padding:0 18px; width:100%}
+    .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+
+    .card{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:var(--shadow);
+      display:flex; flex-direction:column; gap:10px;
+      cursor:pointer;
+      transition:transform var(--transition), background var(--transition), border-color var(--transition), opacity .25s ease, visibility .25s ease;
+      text-decoration:none; color:var(--text);
+      position:relative; overflow:hidden;
+    }
+    .card:hover{transform:translateY(-3px); background:var(--card-hover); border-color:rgba(255,255,255,.12)}
+    .card-header{display:flex; align-items:flex-start; gap:12px; position:relative; z-index:2}
+    .card-image{width:90px; height:90px; object-fit:contain; border-radius:6px; flex-shrink:0}
+    .card h3{margin:.2rem 0; font-size:.9rem; position:relative; z-index:2; line-height:1.3; word-wrap:break-word; overflow-wrap:break-word; font-weight:600}
+    .card p{margin:0; color:var(--muted); font-size:.9rem; position:relative; z-index:2; line-height:1.4}
+    .card-bg{position:absolute; top:0; right:0; width:140px; height:140px; object-fit:contain; opacity:.1; z-index:1}
+
+    .hide{opacity:0; visibility:hidden; pointer-events:none}
+
+    .footer-image{
+      display:block; margin:30px auto; max-width:100%; max-height:150px; width:auto; height:auto; object-fit:contain; opacity:.8
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== Fondo Animado (global) ===== -->
+<div class="animated-bg">
+  <svg class="svg-bg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <animate attributeName="x1" values="0%;100%;0%" dur="10s" repeatCount="indefinite" />
+        <animate attributeName="y1" values="0%;100%;0%" dur="8s" repeatCount="indefinite" />
+        <stop offset="0%" style="stop-color:#073590;stop-opacity:0.3" />
+        <stop offset="100%" style="stop-color:#F1C933;stop-opacity:0.1" />
+      </linearGradient>
+    </defs>
+    <circle cx="10%" cy="20%" r="150" fill="url(#grad1)">
+      <animate attributeName="cx" values="10%;90%;10%" dur="20s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="80%" cy="70%" r="200" fill="url(#grad1)">
+      <animate attributeName="cy" values="70%;20%;70%" dur="15s" repeatCount="indefinite"/>
+    </circle>
+  </svg>
+  <div class="lines-container" aria-hidden="true">
+    <div class="line"></div><div class="line"></div><div class="line"></div><div class="line"></div><div class="line"></div>
+  </div>
+</div>
+
+<!-- ===== Splash / Intro ===== -->
+<div id="splash" class="splash" role="dialog" aria-label="Loading screen">
+  <div class="logo-wrap">
+    <img class="logo-main" src="https://i.postimg.cc/d3yk03dK/ryrylogi.png" alt="Main Logo" />
+    <img class="logo-secondary" src="https://i.postimg.cc/fRJ0qRMh/frtail.png" alt="Tail Logo" />
+    <div class="loader" aria-hidden="true"></div>
+    <p class="tagline">Preparing your crew dashboard…</p>
+  </div>
+</div>
+
+<!-- ===== App ===== -->
+<div id="app" aria-live="polite">
+  <!-- Header -->
+  <header>
+    <div class="bar">
+      <img class="header-logo" src="https://i.postimg.cc/d3yk03dK/ryrylogi.png" alt="Ryanair Logo" />
+      <div class="header-text">
+        <div class="header-title">RYANAIR FLIGHT MANAGEMENT</div>
+        <div class="header-subtitle">PROFESSIONAL CABIN CREW OPERATIONS</div>
+      </div>
+      <div class="spacer"></div>
+      <label class="search" aria-label="Search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Search section…" id="search" />
+      </label>
+    </div>
+  </header>
+
+  <!-- Filter bar (icon buttons) -->
+  <nav class="filters">
+    <div class="wrap">
+      <button class="filter-btn active" data-filter="all"><i class="fas fa-star"></i> All</button>
+      <button class="filter-btn" data-filter="operations"><i class="fas fa-plane-departure"></i> Operations</button>
+      <button class="filter-btn" data-filter="documents"><i class="fas fa-book"></i> Documents</button>
+      <button class="filter-btn" data-filter="cabin"><i class="fas fa-user-friends"></i> Cabin & Crew</button>
+      <button class="filter-btn" data-filter="tools"><i class="fas fa-toolbox"></i> Tools & Systems</button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main>
+    <div class="grid" id="menu" role="menu" aria-label="Main menu">
+      <!-- Operations -->
+      <a class="card" data-cat="operations" href="seccion1.html">
+        <img class="card-bg" src="https://i.postimg.cc/bdgWkGkM/Seccion1.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/bdgWkGkM/Seccion1.png" alt="In-flight" />
+          <h3>In-flight</h3>
+        </div>
+        <p>Manage flight operations and schedules.</p>
+      </a>
+
+      <a class="card" data-cat="operations" href="seccion2.html">
+        <img class="card-bg" src="https://i.postimg.cc/zVPQ29dF/seccion2.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/zVPQ29dF/seccion2.png" alt="FTL's" />
+          <h3>FTL's</h3>
+        </div>
+        <p>Flight Time Limitations tracking and compliance.</p>
+      </a>
+
+      <a class="card" data-cat="operations" href="seccion3.html">
+        <img class="card-bg" src="https://i.postimg.cc/V5m2J9rn/seccion3.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/V5m2J9rn/seccion3.png" alt="Cabin Equipment" />
+          <h3>Cabin Equipment</h3>
+        </div>
+        <p>View aircraft equipment details.</p>
+      </a>
+
+      <a class="card" data-cat="operations" href="seccion6.html">
+        <img class="card-bg" src="https://i.postimg.cc/G4W5dvnB/seccion6.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/G4W5dvnB/seccion6.png" alt="Pram APP" />
+          <h3>Pram APP</h3>
+        </div>
+        <p>In-flight PA system management.</p>
+      </a>
+
+      <!-- Documents -->
+      <a class="card" data-cat="documents" href="seccion4.html">
+        <img class="card-bg" src="https://i.postimg.cc/fJbFKwvb/seccion4.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/fJbFKwvb/seccion4.png" alt="Book Shelf" />
+          <h3>Book Shelf</h3>
+        </div>
+        <p>Access manuals and documentation library.</p>
+      </a>
+
+      <a class="card" data-cat="documents" href="seccion8.html">
+        <img class="card-bg" src="https://i.postimg.cc/jwK3JK5t/seccion8.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/jwK3JK5t/seccion8.png" alt="Digital QRG" />
+          <h3>Digital QRG</h3>
+        </div>
+        <p>Digital Quick Reference Guide.</p>
+      </a>
+
+      <a class="card" data-cat="documents" href="seccion12.html">
+        <img class="card-bg" src="https://i.postimg.cc/yYbZ6rYZ/seccion12.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/yYbZ6rYZ/seccion12.png" alt="Restricted" />
+          <h3>Restricted</h3>
+        </div>
+        <p>Ryanair restricted memo.</p>
+      </a>
+
+      <!-- ✅ CAMBIO: Sección 13 abre directamente la web en el WebView -->
+      <a class="card" data-cat="documents" href="https://ryanair.myfoxsystem.com/iFox/">
+        <img class="card-bg" src="https://i.postimg.cc/N0w1PpmF/seccion13.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/N0w1PpmF/seccion13.png" alt="Top Class" />
+          <h3>Top Class</h3>
+        </div>
+        <p>CCM evaluation and licenses.</p>
+      </a>
+
+      <!-- Cabin & Crew -->
+      <a class="card" data-cat="cabin" href="seccion5.html">
+        <img class="card-bg" src="https://i.postimg.cc/G485WqVw/seccion5.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/G485WqVw/seccion5.png" alt="Briefings" />
+          <h3>Briefings</h3>
+        </div>
+        <p>Pre-flight and safety briefing materials.</p>
+      </a>
+
+      <a class="card" data-cat="cabin" href="seccion7.html">
+        <img class="card-bg" src="https://i.postimg.cc/Ff0nR1hT/seccion7.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/Ff0nR1hT/seccion7.png" alt="PAAs" />
+          <h3>PAAs & SCP´s</h3>
+        </div>
+        <p>Passenger Assistance & Cabin Announcements.</p>
+      </a>
+
+      <a class="card" data-cat="cabin" href="seccion9.html">
+        <img class="card-bg" src="https://i.postimg.cc/7GVs3cG7/seccion9.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/7GVs3cG7/seccion9.png" alt="Crew Assessment" />
+          <h3>Crew Assessment</h3>
+        </div>
+        <p>Daily crew assessment.</p>
+      </a>
+
+      <a class="card" data-cat="cabin" href="seccion17.html">
+        <img class="card-bg" src="https://i.postimg.cc/nhtL75v8/seccion17.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/nhtL75v8/seccion17.png" alt="To do task" />
+          <h3>To Do Tasks</h3>
+        </div>
+        <p>Things to do or uncompleted tasks calendar</p>
+      </a>
+
+      <!-- Tools & Systems -->
+      <a class="card" data-cat="tools" href="seccion10.html">
+        <img class="card-bg" src="https://i.postimg.cc/rzfZzBL2/seccion10.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/rzfZzBL2/seccion10.png" alt="Lettering" />
+          <h3>Lettering</h3>
+        </div>
+        <p>Display for trolley and promotions.</p>
+      </a>
+
+      <a class="card" data-cat="tools" href="seccion11.html">
+        <img class="card-bg" src="https://i.postimg.cc/ThdHdRFc/seccion11.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/ThdHdRFc/seccion11.png" alt="OBS Chart" />
+          <h3>OBS Chart</h3>
+        </div>
+        <p>Observation charts and monitoring data.</p>
+      </a>
+
+      <a class="card" data-cat="tools" href="seccion14.html">
+        <img class="card-bg" src="https://i.postimg.cc/tJrKBsc9/seccion14.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/tJrKBsc9/seccion14.png" alt="Fleethub" />
+          <h3>Fleethub</h3>
+        </div>
+        <p>Fleet hub and social media.</p>
+      </a>
+
+      <a class="card" data-cat="tools" href="seccion15.html">
+        <img class="card-bg" src="https://i.postimg.cc/sXJPd7yb/seccion15.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/sXJPd7yb/seccion15.png" alt="e-Crew" />
+          <h3>e-Crew</h3>
+        </div>
+        <p>Personal crew web access.</p>
+      </a>
+
+      <a class="card" data-cat="tools" href="seccion16.html">
+        <img class="card-bg" src="https://i.postimg.cc/SK6CCCXD/seccion16.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/SK6CCCXD/seccion16.png" alt="ICE-G" />
+          <h3>ICE-G</h3>
+        </div>
+        <p>In-flight customer experience.</p>
+      </a>
+
+      <a class="card" data-cat="tools" href="seccion18.html">
+        <img class="card-bg" src="https://i.postimg.cc/wxZ5Kqdm/seccion18.png" alt="" />
+        <div class="card-header">
+          <img class="card-image" src="https://i.postimg.cc/wxZ5Kqdm/seccion18.png" alt="Other Services" />
+          <h3>AGENGA</h3>
+        </div>
+        <p>Roster import and personal agenda</p>
+      </a>
+    </div>
+
+    <img class="footer-image" src="https://i.postimg.cc/dtQY5Vt7/BOEING-NO-BACKGROUND-1.png" alt="Boeing Aircraft" />
+  </main>
+</div>
+
+<script>
+  const SPLASH_MS = 600; // tiempo visible del splash
+  const splash = document.getElementById('splash');
+  const app = document.getElementById('app');
+
+  // Partículas en el fondo global
+  createParticles(34);
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      splash.classList.add('hide');
+      setTimeout(() => app.classList.add('show'), 380);
+    }, SPLASH_MS);
+  });
+
+  function createParticles(n=30){
+    const container = document.querySelector('.animated-bg');
+    for(let i=0;i<n;i++){
+      const p=document.createElement('div');
+      p.className='particle';
+      p.style.left = Math.random()*100 + '%';
+      p.style.top  = Math.random()*100 + '%';
+      p.style.animationDelay = (Math.random()*6).toFixed(2)+'s';
+      p.style.animationDuration = (Math.random()*4+4).toFixed(2)+'s';
+      container.appendChild(p);
+    }
+  }
+
+  // ── Filtros por categoría + búsqueda combinados ──
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const cards = Array.from(document.querySelectorAll('#menu .card'));
+  const searchInput = document.getElementById('search');
+
+  let currentFilter = 'all';
+  let currentQuery = '';
+
+  filterBtns.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      filterBtns.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', ()=>{
+    currentQuery = searchInput.value.toLowerCase().trim();
+    applyFilters();
+  });
+
+  function applyFilters(){
+    cards.forEach(card=>{
+      const cat = card.dataset.cat;
+      const text = card.innerText.toLowerCase();
+      const matchCat = (currentFilter==='all') || (cat===currentFilter);
+      const matchText = currentQuery==='' || text.includes(currentQuery);
+      if(matchCat && matchText){
+        card.classList.remove('hide');
+      }else{
+        card.classList.add('hide');
+      }
+    });
+  }
+</script>
+</body>
+</html>
